@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100-to-1: Birthday Edition</title>
+    <style>
+        :root {
+            --bg-color: #0a0b10;
+            --panel-bg: rgba(20, 24, 35, 0.6);
+            --accent-cyan: #00f0ff;
+            --accent-pink: #ff007f;
+            --text-main: #e2e8f0;
+            --border: 1px solid rgba(0, 240, 255, 0.2);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 700px;
+            background: var(--panel-bg);
+            border: var(--border);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.1);
+            position: relative;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .withdraw-btn {
+            background: linear-gradient(45deg, var(--accent-pink), #bc00dd);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+            transition: 0.3s;
+        }
+        .withdraw-btn:hover { transform: translateY(-2px); box-shadow: 0 0 25px rgba(255, 0, 127, 0.7); }
+
+        /* Progress Bars */
+        .progress-group { margin-bottom: 20px; }
+        .bar-label { font-size: 12px; text-transform: uppercase; color: #8a99ad; margin-bottom: 5px; display: flex; justify-content: space-between;}
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .progress-fill { height: 100%; width: 0%; transition: width 0.5s ease; }
+        #total-fill { background: var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan); }
+        #level-fill { background: #ffaa00; box-shadow: 0 0 10px #ffaa00; }
+
+        /* Image Display */
+        .image-box {
+            width: 100%;
+            height: 300px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            border: var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        /* Inputs and Buttons */
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0,0,0,0.5);
+            border: var(--border);
+            padding: 12px;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: var(--accent-cyan); box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+
+        .btn {
+            background: transparent;
+            border: var(--border);
+            color: var(--accent-cyan);
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .btn:hover { background: rgba(0, 240, 255, 0.1); }
+
+        /* Hints Block */
+        .hints-container { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .hint-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .hint-btn.active { border-color: #ffaa00; color: #ffaa00; cursor: default; background: rgba(255,170,0,0.05); }
+
+        /* Guess Logs */
+        .guess-log {
+            max-height: 120px;
+            overflow-y: auto;
+            border-top: 1px dashed rgba(255,255,255,0.1);
+            padding-top: 15px;
+            margin-bottom: 20px;
+        }
+        .guess-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 12px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .guess-item.wrong { background: rgba(255, 0, 85, 0.1); color: #ff4a88; border-left: 3px solid var(--accent-pink); }
+        .guess-item.correct { background: rgba(0, 255, 128, 0.1); color: #00ff80; border-left: 3px solid #00ff80; }
+
+        /* Navigation */
+        .nav-buttons { display: flex; justify-content: space-between; }
+
+        /* Joke Screen View */
+        .hidden { display: none !important; }
+        .joke-card { text-align: center; padding: 20px; }
+        .joke-card input { display: block; width: 100%; margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="game-view">
+        <header>
+            <div>💎 Bank pool: <span id="bank-total" style="color:var(--accent-cyan); font-weight:bold;">0</span>⟠</div>
+            <button class="withdraw-btn" onclick="triggerJokeScreen()">Withdraw</button>
+        </header>
+
+        <div class="progress-group">
+            <div class="bar-label"><span>Overall Progress</span><span id="total-text">0/0</span></div>
+            <div class="progress-bar"><div id="total-fill" class="progress-fill"></div></div>
+            
+            <div class="bar-label"><span>Current Level Value</span><span id="level-text">0</span></div>
+            <div class="progress-bar"><div id="level-fill" class="progress-fill"></div></div>
+        </div>
+
+        <div class="image-box">
+            <img id="meme-image" src="" alt="Meme Concept">
+        </div>
+
+        <div class="hints-container" id="hints-box"></div>
+
+        <div class="input-group">
+            <input type="text" id="guess-input" placeholder="Type your guess here..." autocomplete="off">
+            <button class="btn" onclick="submitGuess()">Verify</button>
+        </div>
+
+        <div class="guess-log" id="guess-log"></div>
+
+        <div class="nav-buttons">
+            <button class="btn" onclick="changeLevel(-1)">◀ Go Back</button>
+            <button class="btn" onclick="changeLevel(1)">Go Next ▶</button>
+        </div>
+    </div>
+
+    <div class="game-container hidden" id="joke-view">
+        <div class="joke-card">
+            <h2>💸 SECURE WITHDRAWAL PROTOCOL</h2>
+            <p style="color: #8a99ad; margin-top:10px; font-size:14px;">To route the accumulated funds to your debit card, authenticate the gateway:</p>
+            <input type="text" placeholder="Card Number (16 Digits)" style="letter-spacing: 2px; text-align: center;">
+            <div style="display:flex; gap:10px;">
+                <input type="text" placeholder="MM/YY" style="text-align: center;">
+                <input type="text" placeholder="CVV" style="text-align: center;">
+            </div>
+            <button class="withdraw-btn" style="width:100%; margin-top:10px;" onclick="alert('Transaction pending processing! (Not really, Happy Birthday! 🎉)')">Confirm Transfer</button>
+            <button class="btn" style="margin-top:15px; font-size:12px; border:none;" onclick="revertToGame()">◀ Return to game</button>
+        </div>
+    </div>
+
+    <script>
+        let levels = [];
+        let currentIdx = 0;
+        let totalScore = 0;
+        
+        // Tracking states locally so we don't clear progress when moving back and forth
+        let levelStates = {}; 
+
+        async function initGame() {
+            try {
+                const res = await fetch('/api/levels');
+                levels = await res.json();
+                
+                // Initialize state tracking for each level
+                levels.forEach(l => {
+                    levelStates[l.id] = {
+                        guesses: [], // List of objects {text, correct}
+                        unlockedHints: {},
+                        currentValue: l.totalValue,
+                        completed: false
+                    };
+                });
+
+                renderLevel();
+                updateTotalProgress();
+            } catch (err) {
+                console.error("Failed to boot session data.", err);
+            }
+        }
+
+        function renderLevel() {
+            if(!levels.length) return;
+            const level = levels[currentIdx];
+            const state = levelStates[level.id];
+
+            document.getElementById('meme-image').src = `images/${level.image}`;
+            
+            // Build Hint Buttons
+            const hintsBox = document.getElementById('hints-box');
+            hintsBox.innerHTML = '';
+            level.hints.forEach(h => {
+                const btn = document.createElement('button');
+                btn.className = 'hint-btn';
+                if(state.unlockedHints[h.id]) {
+                    btn.innerText = state.unlockedHints[h.id];
+                    btn.classList.add('active');
+                } else {
+                    btn.innerText = `Hint (-${h.cost}⟠)`;
+                    btn.onclick = () => buyHint(level.id, h.id, h.cost, btn);
+                }
+                hintsBox.appendChild(btn);
+            });
+
+            // Rebuild Logs
+            const logBox = document.getElementById('guess-log');
+            logBox.innerHTML = '';
+            state.guesses.forEach(g => {
+                logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
+                    <span>⚡ Tried: "${g.text}"</span>
+                    <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
+                </div>`;
+            });
+
+            updateLevelUI();
+        }
+
+        async function buyHint(levelId, hintId, cost, btnElement) {
+            const state = levelStates[levelId];
+            if (state.unlockedHints[hintId] || state.completed) return;
+
+            // Anti-brute prevention: Deduct immediately before delivering
+            state.currentValue = Math.max(0, state.currentValue - cost);
+            
+            const response = await fetch('/api/hint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ levelId, hintId })
+            });
+            const data = await response.json();
+
+            state.unlockedHints[hintId] = data.text;
+            btnElement.innerText = data.text;
+            btnElement.classList.add('active');
+            btnElement.onclick = null;
+
+            updateLevelUI();
+        }
+
+        async function submitGuess() {
+            const level = levels[currentIdx];
+            const state = levelStates[level.id];
+            const input = document.getElementById('guess-input');
+            const value = input.value.trim();
+
+            if(!value || state.completed) return;
+            
+            // Avoid evaluating duplicates
+            if(state.guesses.some(g => g.text.toLowerCase() === value.toLowerCase())) {
+                input.value = '';
+                return;
+            }
+
+            const response = await fetch('/api/guess', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ levelId: level.id, guess: value })
+            });
+            const data = await response.json();
+
+            state.guesses.push({ text: value, correct: data.correct });
+
+            if(data.correct) {
+                state.completed = true;
+                totalScore += state.currentValue;
+                updateTotalProgress();
+            }
+
+            input.value = '';
+            renderLevel();
+        }
+
+        function updateLevelUI() {
+            const level = levels[currentIdx];
+            const state = levelStates[level.id];
+            
+            document.getElementById('level-text').innerText = `${state.currentValue} / ${level.totalValue} ⟠`;
+            const pct = (state.currentValue / level.totalValue) * 100;
+            document.getElementById('level-fill').style.width = `${pct}%`;
+        }
+
+        function updateTotalProgress() {
+            document.getElementById('bank-total').innerText = totalScore;
+            document.getElementById('total-text').innerText = `${currentIdx + 1} / ${levels.length}`;
+            const totalPct = ((currentIdx + 1) / levels.length) * 100;
+            document.getElementById('total-fill').style.width = `${totalPct}%`;
+        }
+
+        function changeLevel(dir) {
+            let next = currentIdx + dir;
+            if(next >= 0 && next < levels.length) {
+                currentIdx = next;
+                renderLevel();
+                updateTotalProgress();
+            }
+        }
+
+        function triggerJokeScreen() {
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('joke-view').classList.remove('hidden');
+        }
+
+        function revertToGame() {
+            document.getElementById('joke-view').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('hidden');
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
