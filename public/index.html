@@ -215,27 +215,27 @@
 
     <div class="game-container" id="game-view">
         <header>
-            <div>💎 Bank pool: <span id="bank-total" style="color:var(--accent-cyan); font-weight:bold;">0</span>⟠</div>
+            <!-- <div>💎 Bank pool: <span id="bank-total" style="color:var(--accent-cyan); font-weight:bold;">0</span>⟠</div> -->
             <button class="withdraw-btn" onclick="triggerJokeScreen()">Withdraw</button>
         </header>
-
-        <div class="progress-group">
-            <div class="bar-label"><span>Overall Progress</span><span id="total-text">0/0</span></div>
-            <div class="progress-bar"><div id="total-fill" class="progress-fill"></div></div>
-            
-            <div class="bar-label"><span>Current Level Value</span><span id="level-text">0</span></div>
-            <div class="progress-bar"><div id="level-fill" class="progress-fill"></div></div>
-        </div>
-
+        
         <div class="image-box">
             <img id="meme-image" src="" alt="Meme Concept">
+        </div>
+
+        <div class="progress-group">
+            <div class="bar-label"><span>Level Progress</span><span id="level-text">0/0</span></div>
+            <div class="progress-bar"><div id="level-fill" class="progress-fill"></div></div>
+
+            <!-- <div class="bar-label"><span>Overall Progress</span><span id="total-text">0/0</span></div>
+            <div class="progress-bar"><div id="total-fill" class="progress-fill"></div></div> -->
         </div>
 
         <div class="hints-container" id="hints-box"></div>
 
         <div class="input-group">
             <input type="text" id="guess-input" placeholder="Type your guess here..." autocomplete="off">
-            <button class="btn" onclick="submitGuess()">Verify</button>
+            <button class="btn" onclick="submitGuess()">Guess</button>
         </div>
 
         <div class="guess-log" id="guess-log"></div>
@@ -262,8 +262,8 @@
 
     <script>
         let levels = [];
-        let currentIdx = 0;
-        let totalScore = 0;
+        let currentLevelIdx = 0;
+        // let totalScore = 0;
         
         // Tracking states locally so we don't clear progress when moving back and forth
         let levelStates = {}; 
@@ -276,15 +276,15 @@
                 // Initialize state tracking for each level
                 levels.forEach(l => {
                     levelStates[l.id] = {
-                        guesses: [], // List of objects {text, correct}
+                        triedGuesses: [], // List of objects {text, correct}
                         unlockedHints: {},
-                        currentValue: l.totalValue,
+                        completedCost: 0,
                         completed: false
                     };
                 });
 
                 renderLevel();
-                updateTotalProgress();
+                // updateTotalProgress();
             } catch (err) {
                 console.error("Failed to boot session data.", err);
             }
@@ -292,7 +292,7 @@
 
         function renderLevel() {
             if(!levels.length) return;
-            const level = levels[currentIdx];
+            const level = levels[currentLevelIdx];
             const state = levelStates[level.id];
 
             document.getElementById('meme-image').src = `images/${level.image}`;
@@ -307,7 +307,7 @@
                     btn.innerText = state.unlockedHints[h.id];
                     btn.classList.add('active');
                 } else {
-                    btn.innerText = `Hint (-${h.cost}⟠)`;
+                    btn.innerText = `Hint (-${h.cost}₽)`;
                     btn.onclick = () => buyHint(level.id, h.id, h.cost, btn);
                 }
                 hintsBox.appendChild(btn);
@@ -316,14 +316,14 @@
             // Rebuild Logs
             const logBox = document.getElementById('guess-log');
             logBox.innerHTML = '';
-            state.guesses.forEach(g => {
+            state.triedGuesses.forEach(g => {
                 logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
                     <span>⚡ Tried: "${g.text}"</span>
                     <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
                 </div>`;
             });
 
-            updateLevelUI();
+            updateLevelProgressBar();
         }
 
         async function buyHint(levelId, hintId, cost, btnElement) {
@@ -345,11 +345,11 @@
             btnElement.classList.add('active');
             btnElement.onclick = null;
 
-            updateLevelUI();
+            updateLevelProgressBar();
         }
 
         async function submitGuess() {
-            const level = levels[currentIdx];
+            const level = levels[currentLevelIdx];
             const state = levelStates[level.id];
             const input = document.getElementById('guess-input');
             const value = input.value.trim();
@@ -357,7 +357,7 @@
             if(!value || state.completed) return;
             
             // Avoid evaluating duplicates
-            if(state.guesses.some(g => g.text.toLowerCase() === value.toLowerCase())) {
+            if(state.triedGuesses.some(g => g.text.toLowerCase() === value.toLowerCase())) {
                 input.value = '';
                 return;
             }
@@ -369,38 +369,60 @@
             });
             const data = await response.json();
 
-            state.guesses.push({ text: value, correct: data.correct });
+            if (data.cost) {
+                cost = data.cost
+            } else {
+                cost = 0
+            }
+
+            state.triedGuesses.push({ text: value, correct: data.correct, cost: cost });
 
             if(data.correct) {
-                state.completed = true;
-                totalScore += state.currentValue;
-                updateTotalProgress();
+                state.completedCost += cost
+                const guessId = data.guessId
             }
 
             input.value = '';
-            renderLevel();
+
+            updateLevelProgressBar();
+            updateTriedGuesses();
         }
 
-        function updateLevelUI() {
-            const level = levels[currentIdx];
+        function  updateTriedGuesses() {
+            const level = levels[currentLevelIdx];
             const state = levelStates[level.id];
-            
-            document.getElementById('level-text').innerText = `${state.currentValue} / ${level.totalValue} ⟠`;
-            const pct = (state.currentValue / level.totalValue) * 100;
+
+            const logBox = document.getElementById('guess-log');
+            logBox.innerHTML = '';
+            state.triedGuesses.forEach(g => {
+                logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
+                    <span>⚡ Tried: "${g.text}"</span>
+                    <span>( +${g.cost}₽ )</span>
+                    <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
+                </div>`;
+            });
+        }
+
+        function updateLevelProgressBar() {
+            const level = levels[currentLevelIdx];
+            const state = levelStates[level.id];
+
+            document.getElementById('level-text').innerText = `${state.completedCost} / ${level.cost} ₽`;
+            const pct = (state.completedCost / level.cost) * 100;
             document.getElementById('level-fill').style.width = `${pct}%`;
         }
 
         function updateTotalProgress() {
             document.getElementById('bank-total').innerText = totalScore;
-            document.getElementById('total-text').innerText = `${currentIdx + 1} / ${levels.length}`;
-            const totalPct = ((currentIdx + 1) / levels.length) * 100;
+            document.getElementById('total-text').innerText = `${currentLevelIdx + 1}  / ${levels.length}`;
+            const totalPct = ((currentLevelIdx + 1) / levels.length) * 100;
             document.getElementById('total-fill').style.width = `${totalPct}%`;
         }
 
         function changeLevel(dir) {
-            let next = currentIdx + dir;
+            let next = currentLevelIdx + dir;
             if(next >= 0 && next < levels.length) {
-                currentIdx = next;
+                currentLevelIdx = next;
                 renderLevel();
                 updateTotalProgress();
             }
