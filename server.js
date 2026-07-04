@@ -11,51 +11,130 @@ app.use(express.static(path.join(__dirname, 'public')));
 const gameData = [
     {
         id: 1,
-        image: 'meme1.png', // Place in public/images/
-        totalValue: 1000,
-        hints: [
-            { id: 1, cost: 100, text: "It's a classic 2012 format." },
-            { id: 2, cost: 500, text: "The main character is wearing a backwards cap." },
-            { id: 3, cost: 100, text: "Rhymes with 'mesh'." }
+        image: 'd170e5e7-0767-424c-a291-51442dc17742.png', // Place in public/images/
+        cost: 1500,
+        guesses: [
+            {   
+                id: 1,
+                cost: 200,
+                answer: "ментор сани",
+                hint: {
+                   enabled: true,
+                   cost: 100,
+                   text: "чей ментор?",
+                }
+            },
+            {   
+                id: 2,
+                cost: 100,
+                answer: "cs 2"
+            },
+            {   
+                id: 3,
+                cost: 500,
+                answer: "Sydney Sweeney",
+                hint: {
+                    enabled: true,
+                    cost: 200,
+                    text: "Актриса из Эйфории: Sydney ...",
+                }
+            },
+            {   
+                id: 4,
+                cost: 200,
+                answer: "индустрия"
+            },
+            {   
+                id: 5,
+                cost: 100,
+                answer: "haval"
+            },
+            {   
+                id: 6,
+                cost: 400,
+                answer: "кресло сани"
+            },
         ],
-        // Normalized lower-case answers
-        answers: ["scumbag steve", "steve", "classic meme"]
     },
     {
-        id: 2,
-        image: 'meme2.png',
-        totalValue: 2000,
-        hints: [
-            { id: 1, cost: 200, text: "Distracted boyfriend." },
-            { id: 2, cost: 400, text: "Jealousy theme." }
+        id: 1,
+        image: 'd17f4081-6a93-47ff-99b2-67efa358659b.png',
+        cost: 2000,
+        guesses: [
+            {   
+                id: 1,
+                cost: 200,
+                answer: "ментор сани",
+                hint: {
+                   enabled: true,
+                   cost: 100,
+                   text: "чей ментор?",
+                }
+            },
+            {   
+                id: 2,
+                cost: 100,
+                answer: "cs 2"
+            },
+            {   
+                id: 3,
+                cost: 500,
+                answer: "Sydney Sweeney",
+                hint: {
+                    enabled: true,
+                    cost: 200,
+                    text: "Актриса из Эйфории: Sydney ...",
+                }
+            },
+            {   
+                id: 4,
+                cost: 200,
+                answer: "индустрия"
+            },
+            {   
+                id: 5,
+                cost: 100,
+                answer: "haval"
+            },
+            {   
+                id: 6,
+                cost: 400,
+                answer: "кресло сани"
+            },
         ],
-        answers: ["distracted boyfriend", "jealous girlfriend", "man looking back"]
-    }
+    },
 ];
 
 // --- API ENDPOINTS ---
 
 // 1. Get safe level data (Hides answers, only shows image and hint structures)
 app.get('/api/levels', (req, res) => {
-    const safeData = gameData.map(level => ({
+    const levelData = gameData.map(level => ({
         id: level.id,
         image: level.image,
-        totalValue: level.totalValue,
-        hints: level.hints.map(h => ({ id: h.id, cost: h.cost })) // Don't send text yet
+        cost: level.cost,
+        hints: level.guesses
+            .filter(gues => guess.hint)
+            .map(guess => ({
+            id: guess.id,
+            enabled: guess.hint.enabled,
+            cost: guess.hint.cost
+        }))
     }));
-    res.json(safeData);
+    res.json(levelData);
 });
 
 // 2. Fetch hint content securely (Deducts balance on client side dynamically)
 app.post('/api/hint', (req, res) => {
-    const { levelId, hintId } = req.body;
+    const { levelId, guessId } = req.body;
     const level = gameData.find(l => l.id === levelId);
     if (!level) return res.status(404).json({ error: "Level not found" });
     
-    const hint = level.hints.find(h => h.id === hintId);
-    if (!hint) return res.status(404).json({ error: "Hint not found" });
+    const targetGuess = level.guesses.find(g => g.id === guessId);
+    if (!targetGuess || !targetGuess.hint)
+        return res.status(404).json({ error: "Hint not found" });
 
-    res.json({ text: hint.text });
+    res.json({ text: targetGuess.hint.text });
 });
 
 // 3. Secure Guess Verification
@@ -65,9 +144,19 @@ app.post('/api/guess', (req, res) => {
     if (!level) return res.status(404).json({ error: "Level not found" });
 
     const normalizedGuess = guess.trim().toLowerCase();
-    const isCorrect = level.answers.includes(normalizedGuess);
+    const matchedGuess = level.guesses.find(g => g.answer === normalizedGuess);
 
-    res.json({ correct: isCorrect });
+    if (matchedGuess) {
+        res.json({
+            correct: true,
+            guessId: matchedGuess.id,
+            cost: matchedGuess.cost
+        })
+    } else {
+        res.json({
+            correct: false
+        })
+    }
 });
 
 app.listen(PORT, () => {
