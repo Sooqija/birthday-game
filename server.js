@@ -114,7 +114,7 @@ app.get('/api/levels', (req, res) => {
         image: level.image,
         cost: level.cost,
         hints: level.guesses
-            .filter(gues => guess.hint)
+            .filter(guess => guess.hint)
             .map(guess => ({
             id: guess.id,
             enabled: guess.hint.enabled,
