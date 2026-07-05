@@ -10,7 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // --- GAME DATABASE (Hidden from client) ---
 const gameData = [
     {
-        id: 1,
+        id: 0,
         image: 'd170e5e7-0767-424c-a291-51442dc17742.png', // Place in public/images/
         cost: 1500,
         guesses: [
@@ -32,7 +32,7 @@ const gameData = [
             {   
                 id: 3,
                 cost: 500,
-                answer: "Sydney Sweeney",
+                answer: "sydney sweeney",
                 hint: {
                     enabled: true,
                     cost: 200,
@@ -148,13 +148,15 @@ app.post('/api/guess', (req, res) => {
 
     if (matchedGuess) {
         res.json({
-            correct: true,
             guessId: matchedGuess.id,
+            correct: true,
             cost: matchedGuess.cost
         })
     } else {
         res.json({
-            correct: false
+            guessId: -1,
+            correct: false,
+            cost: 0
         })
     }
 });
