@@ -261,42 +261,75 @@
     </div>
 
     <script>
-        let levels = [];
-        let currentLevelIdx = 0;
-        // let totalScore = 0;
-        
-        // Tracking states locally so we don't clear progress when moving back and forth
-        let levelStates = {}; 
 
-        async function initGame() {
+        class Guess {
+            constructor(value, correct, score = 0) {
+                this.id = -1,
+                this.text = value,
+                this.correct = correct,
+                this.score = score
+            }
+        }
+
+        class Level {
+            constructor(level) {
+                this.guesses = [];
+                this.score = 0;
+                this.image = level.image;
+                this.totalScore = level.cost
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.currentLevelIdx = 0;
+                this.levels = [];
+            }
+
+            initializeGame(backendLevels) {
+                backendLevels.forEach(level => {
+                    this.levels.push(new Level(level))
+                })
+                this.renderLevel()
+            }
+
+            renderLevel() {
+                const level = this.levels[this.currentLevelIdx]
+                document.getElementById('meme-image').src = `images/${level.image}`;
+                this.updateGuesses()
+                updateLevelProgressBar()
+            }
+
+            updateGuesses() {
+                const logBox = document.getElementById('guess-log');
+                logBox.innerHTML = '';
+                const level = this.levels[this.currentLevelIdx]
+                level.guesses.forEach(g => {
+                    logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
+                        <span>⚡ Tried: "${g.text}"</span>
+                        <span>( +${g.score}₽ )</span>
+                        <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
+                    </div>`;
+                });
+            }
+        }
+
+        game = new Game()
+
+        async function startGame() {
             try {
                 const res = await fetch('/api/levels');
                 levels = await res.json();
                 
-                // Initialize state tracking for each level
-                levels.forEach(l => {
-                    levelStates[l.id] = {
-                        triedGuesses: [], // List of objects {text, correct}
-                        unlockedHints: {},
-                        completedCost: 0,
-                        completed: false
-                    };
-                });
+                game.initializeGame(levels)
 
-                renderLevel();
-                // updateTotalProgress();
             } catch (err) {
                 console.error("Failed to boot session data.", err);
             }
         }
 
         function renderLevel() {
-            if(!levels.length) return;
-            const level = levels[currentLevelIdx];
-            const state = levelStates[level.id];
 
-            document.getElementById('meme-image').src = `images/${level.image}`;
-            
             // Build Hint Buttons
             const hintsBox = document.getElementById('hints-box');
             hintsBox.innerHTML = '';
@@ -312,18 +345,6 @@
                 }
                 hintsBox.appendChild(btn);
             });
-
-            // Rebuild Logs
-            const logBox = document.getElementById('guess-log');
-            logBox.innerHTML = '';
-            state.triedGuesses.forEach(g => {
-                logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
-                    <span>⚡ Tried: "${g.text}"</span>
-                    <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
-                </div>`;
-            });
-
-            updateLevelProgressBar();
         }
 
         async function buyHint(levelId, hintId, cost, btnElement) {
@@ -349,15 +370,12 @@
         }
 
         async function submitGuess() {
-            const level = levels[currentLevelIdx];
-            const state = levelStates[level.id];
+            const level = game.levels[game.currentLevelIdx];
             const input = document.getElementById('guess-input');
             const value = input.value.trim();
 
-            if(!value || state.completed) return;
-            
             // Avoid evaluating duplicates
-            if(state.triedGuesses.some(g => g.text.toLowerCase() === value.toLowerCase())) {
+            if(level.guesses.some(g => g.text.toLowerCase() === value.toLowerCase())) {
                 input.value = '';
                 return;
             }
@@ -365,50 +383,24 @@
             const response = await fetch('/api/guess', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ levelId: level.id, guess: value })
+                body: JSON.stringify({ levelId: game.currentLevelIdx, guess: value })
             });
             const data = await response.json();
 
-            if (data.cost) {
-                cost = data.cost
-            } else {
-                cost = 0
-            }
-
-            state.triedGuesses.push({ text: value, correct: data.correct, cost: cost });
-
-            if(data.correct) {
-                state.completedCost += cost
-                const guessId = data.guessId
-            }
+            level.guesses.push( new Guess(value, data.correct, data.cost) );
+            level.score += data.cost
 
             input.value = '';
 
             updateLevelProgressBar();
-            updateTriedGuesses();
-        }
-
-        function  updateTriedGuesses() {
-            const level = levels[currentLevelIdx];
-            const state = levelStates[level.id];
-
-            const logBox = document.getElementById('guess-log');
-            logBox.innerHTML = '';
-            state.triedGuesses.forEach(g => {
-                logBox.innerHTML += `<div class="guess-item ${g.correct ? 'correct' : 'wrong'}">
-                    <span>⚡ Tried: "${g.text}"</span>
-                    <span>( +${g.cost}₽ )</span>
-                    <span>${g.correct ? 'PASSED' : 'FAILED'}</span>
-                </div>`;
-            });
+            game.updateGuesses();
         }
 
         function updateLevelProgressBar() {
-            const level = levels[currentLevelIdx];
-            const state = levelStates[level.id];
+            const level = game.levels[game.currentLevelIdx];
 
-            document.getElementById('level-text').innerText = `${state.completedCost} / ${level.cost} ₽`;
-            const pct = (state.completedCost / level.cost) * 100;
+            document.getElementById('level-text').innerText = `${level.score} / ${level.totalScore} ₽`;
+            const pct = (level.score / level.totalScore) * 100;
             document.getElementById('level-fill').style.width = `${pct}%`;
         }
 
@@ -420,11 +412,10 @@
         }
 
         function changeLevel(dir) {
-            let next = currentLevelIdx + dir;
-            if(next >= 0 && next < levels.length) {
-                currentLevelIdx = next;
-                renderLevel();
-                updateTotalProgress();
+            let next = game.currentLevelIdx + dir;
+            if(next >= 0 && next < game.levels.length) {
+                game.currentLevelIdx = next;
+                game.renderLevel();
             }
         }
 
@@ -438,7 +429,19 @@
             document.getElementById('game-view').classList.remove('hidden');
         }
 
-        window.onload = initGame;
+        function addSubmitGuessListener() {
+            document.getElementById('guess-input').addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    submitGuess();
+                }
+            });
+        }
+        
+        window.onload = startGame;
+
+        addSubmitGuessListener()
+        
     </script>
 </body>
 </html>
