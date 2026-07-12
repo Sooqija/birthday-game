@@ -146,24 +146,50 @@
 
         /* Hints Block */
         .hints-container { display: flex; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }
+        /* Base hint button - Minimalistic Tech look */
         .hint-btn {
-            background: rgba(0, 0, 0, 0.03);
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            color: var(--text-muted);
-            padding: 8px 14px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .hint-btn:hover { background: rgba(0, 0, 0, 0.06); }
-        .hint-btn.active { 
-            border-color: #f77f00; 
-            color: #d66800; 
-            cursor: default; 
-            background: rgba(247, 127, 0, 0.08); 
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-main);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
             font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Hover state for available hints */
+        .hint-btn:not(:disabled):not(.active):hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            background: rgba(0, 180, 216, 0.03);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 180, 216, 0.1);
+        }
+
+        /* Purchased State - Decoded Tech Node */
+        .hint-btn.active {
+            border-color: #f77f00;
+            color: #d66800;
+            background: rgba(247, 127, 0, 0.06);
+            cursor: default;
+            box-shadow: inset 0 1px 4px rgba(247, 127, 0, 0.05);
+        }
+
+        /* 🔒 The New Disabled/Locked State */
+        .hint-btn.disabled-node {
+            background: rgba(241, 245, 249, 0.6); /* Faded gray */
+            border: 1px dashed #cbd5e1; /* Dashed border implies broken/inactive connection */
+            color: var(--text-muted);
+            text-decoration: line-through; /* Crosses out the text */
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
         }
 
         /* Guess Logs */
@@ -209,26 +235,113 @@
             background: #ffffff;
             border: 1px solid #cbd5e1;
         }
+
+        /* Lightbox Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(244, 246, 250, 0.85); /* Matches your light theme background with high transparency */
+            backdrop-filter: blur(20px);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Modal Content Container */
+        .modal-content {
+            position: relative;
+            max-width: 85vw;
+            max-height: 85vh;
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 180, 216, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 180, 216, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: modalZoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            max-height: 75vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        /* Close Button Icon */
+        .modal-close {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 40px;
+            height: 40px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-main);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: 0.2s ease;
+        }
+        .modal-close:hover {
+            color: var(--accent-pink);
+            border-color: var(--accent-pink);
+            transform: scale(1.05);
+        }
+
+        /* Explanatory Lower Caption */
+        .modal-caption {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        /* Quick cursor adjustment on the main page image to tell him it's clickable */
+        .image-box img {
+            cursor: max-zoom-in;
+            transition: transform 0.2s ease;
+        }
+        .image-box img:hover {
+            transform: scale(1.02);
+        }
+
+        /* Clean Zoom Entry Physics */
+        @keyframes modalZoomIn {
+            from { transform: scale(0.92); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
     </style>
 </head>
 <body>
 
     <div class="game-container" id="game-view">
         <header>
-            <!-- <div>💎 Bank pool: <span id="bank-total" style="color:var(--accent-cyan); font-weight:bold;">0</span>⟠</div> -->
+            <div>Birthday Game</div>
             <button class="withdraw-btn" onclick="triggerJokeScreen()">Withdraw</button>
         </header>
         
         <div class="image-box">
-            <img id="meme-image" src="" alt="Meme Concept">
+            <img id="meme-image" src="" alt="Meme Concept" onclick="openImageModal()">
         </div>
 
         <div class="progress-group">
             <div class="bar-label"><span>Level Progress</span><span id="level-text">0/0</span></div>
             <div class="progress-bar"><div id="level-fill" class="progress-fill"></div></div>
-
-            <!-- <div class="bar-label"><span>Overall Progress</span><span id="total-text">0/0</span></div>
-            <div class="progress-bar"><div id="total-fill" class="progress-fill"></div></div> -->
         </div>
 
         <div class="hints-container" id="hints-box"></div>
@@ -260,6 +373,16 @@
         </div>
     </div>
 
+    <div id="image-modal" class="modal-overlay hidden" onclick="closeImageModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeImageModal()">&times;</span>
+            <img id="modal-target-image" src="" alt="Zoomed View">
+            <div class="modal-caption">CLICK ANYWHERE OUTSIDE TO CLOSE</div>
+        </div>
+    </div>
+
+    
+
     <script>
 
         class Guess {
@@ -271,12 +394,23 @@
             }
         }
 
+        class Hint {
+            constructor(hint) {
+                this.id = hint.id
+                this.cost = hint.cost
+                this.enabled = hint.enabled
+                this.purchased = false
+                this.text = ""
+            }
+        }
+
         class Level {
             constructor(level) {
                 this.guesses = [];
                 this.score = 0;
                 this.image = level.image;
-                this.totalScore = level.cost
+                this.totalScore = level.cost;
+                this.hints = level.hints.map(h => new Hint(h));
             }
         }
 
@@ -297,6 +431,7 @@
                 const level = this.levels[this.currentLevelIdx]
                 document.getElementById('meme-image').src = `images/${level.image}`;
                 this.updateGuesses()
+                buildHintButtons()
                 updateLevelProgressBar()
             }
 
@@ -328,32 +463,39 @@
             }
         }
 
-        function renderLevel() {
-
-            // Build Hint Buttons
-            const hintsBox = document.getElementById('hints-box');
-            hintsBox.innerHTML = '';
-            level.hints.forEach(h => {
-                const btn = document.createElement('button');
-                btn.className = 'hint-btn';
-                if(state.unlockedHints[h.id]) {
-                    btn.innerText = state.unlockedHints[h.id];
-                    btn.classList.add('active');
-                } else {
-                    btn.innerText = `Hint (-${h.cost}₽)`;
-                    btn.onclick = () => buyHint(level.id, h.id, h.cost, btn);
-                }
-                hintsBox.appendChild(btn);
-            });
-        }
-
-        async function buyHint(levelId, hintId, cost, btnElement) {
-            const state = levelStates[levelId];
-            if (state.unlockedHints[hintId] || state.completed) return;
-
-            // Anti-brute prevention: Deduct immediately before delivering
-            state.currentValue = Math.max(0, state.currentValue - cost);
+function buildHintButtons() {
+    const level = game.levels[game.currentLevelIdx];
+    const hintsBox = document.getElementById('hints-box');
+    hintsBox.innerHTML = '';
+    
+    level.hints.forEach(h => {
+        const btn = document.createElement('button');
+        btn.className = 'hint-btn';
+        
+        if (h.purchased) {
+            // State 1: Hint bought and revealed
+            btn.innerText = `💡 ${h.text}`;
+            btn.classList.add('active');
             
+        } else if (!h.enabled) {
+            // State 2: Answer already found, hint is permanently locked out
+            btn.innerText = `🔒 Hint #${h.id} (Solved)`;
+            btn.classList.add('disabled-node');
+            btn.disabled = true; // Prevents any clicking natively
+            
+        } else {
+            // State 3: Available to buy
+            btn.innerText = `⚡ Hint #${h.id} (-${h.cost}₽)`;
+            btn.onclick = () => buyHint(game.currentLevelIdx, h, btn);
+        }
+        
+        hintsBox.appendChild(btn);
+    });
+}
+
+        async function buyHint(levelId, hint, btnElement) {
+            const level = game.levels[game.currentLevelIdx];
+            const hintId = hint.id
             const response = await fetch('/api/hint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -361,11 +503,14 @@
             });
             const data = await response.json();
 
-            state.unlockedHints[hintId] = data.text;
+            hint.text = data.text;
+            hint.purchased = true
             btnElement.innerText = data.text;
             btnElement.classList.add('active');
             btnElement.onclick = null;
 
+            level.totalScore -= hint.cost;
+            buildHintButtons();
             updateLevelProgressBar();
         }
 
@@ -387,12 +532,21 @@
             });
             const data = await response.json();
 
-            level.guesses.push( new Guess(value, data.correct, data.cost) );
+            level.guesses.unshift( new Guess(value, data.correct, data.cost) );
             level.score += data.cost
+
+            if (data.correct) {
+                level.hints.forEach(h => {
+                    if (h.id == data.guessId) {
+                        h.enabled= false
+                    }
+                })
+            }
 
             input.value = '';
 
             updateLevelProgressBar();
+            buildHintButtons();
             game.updateGuesses();
         }
 
@@ -429,6 +583,21 @@
             document.getElementById('game-view').classList.remove('hidden');
         }
 
+        function openImageModal() {
+            const currentMemeSrc = document.getElementById('meme-image').src;
+            if (!currentMemeSrc) return;
+
+            // Set the source of the modal image to match the currently displayed meme
+            document.getElementById('modal-target-image').src = currentMemeSrc;
+            
+            // Make the modal visible
+            document.getElementById('image-modal').classList.remove('hidden');
+        }
+
+        function closeImageModal() {
+            document.getElementById('image-modal').classList.add('hidden');
+        }
+
         function addSubmitGuessListener() {
             document.getElementById('guess-input').addEventListener('keydown', function(event) {
                 if (event.key === 'Enter') {
@@ -437,7 +606,7 @@
                 }
             });
         }
-        
+
         window.onload = startGame;
 
         addSubmitGuessListener()
