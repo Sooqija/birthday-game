@@ -11,26 +11,31 @@ app.use(express.static(path.join(__dirname, 'public')));
 const gameData = [
     {
         id: 0,
-        image: 'd170e5e7-0767-424c-a291-51442dc17742.png', // Place in public/images/
-        cost: 1500,
+        image: 'chat-gpt-level-0.png', // Place in public/images/
+        cost: 1800,
         guesses: [
             {   
-                id: 1,
+                id: 0,
                 cost: 200,
                 answer: "ментор сани",
                 hint: {
                    enabled: true,
-                   cost: 100,
+                   cost: 50,
                    text: "чей ментор?",
                 }
             },
             {   
-                id: 2,
+                id: 1,
                 cost: 100,
-                answer: "cs 2"
+                answer: "cs 2",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Эту игру обожают коллеги сани",
+                }
             },
             {   
-                id: 3,
+                id: 2,
                 cost: 500,
                 answer: "sydney sweeney",
                 hint: {
@@ -40,66 +45,111 @@ const gameData = [
                 }
             },
             {   
-                id: 4,
+                id: 3,
                 cost: 200,
-                answer: "индустрия"
+                answer: "индустрия",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Настольная игра, в которую играли у Богдана",
+                }
+            },
+            {   
+                id: 4,
+                cost: 100,
+                answer: "haval",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Новенький, прямо из китая",
+                }
             },
             {   
                 id: 5,
-                cost: 100,
-                answer: "haval"
+                cost: 400,
+                answer: "кресло сани",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "200k? на за что? и чье оно теперь?",
+                }
             },
             {   
                 id: 6,
-                cost: 400,
-                answer: "кресло сани"
+                cost: 300,
+                answer: "ваня боксер",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "В таком шлеме, ваня не отхватит, ведь он теперь ...",
+                }
             },
         ],
     },
     {
         id: 1,
         image: 'd17f4081-6a93-47ff-99b2-67efa358659b.png',
-        cost: 2000,
+        cost: 1500,
         guesses: [
+            {   
+                id: 0,
+                cost: 100,
+                answer: "сеченово",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Есть церковь - значит село",
+                }
+            },
             {   
                 id: 1,
                 cost: 200,
-                answer: "ментор сани",
+                answer: "алабуга поликек",
                 hint: {
-                   enabled: true,
-                   cost: 100,
-                   text: "чей ментор?",
+                    enabled: true,
+                    cost: 50,
+                    text: "Высшее учебное заведение мечты",
                 }
             },
             {   
                 id: 2,
-                cost: 100,
-                answer: "cs 2"
+                cost: 300,
+                answer: "саня тракторист",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Новая профессия Сани Саблина",
+                }
             },
             {   
                 id: 3,
-                cost: 500,
-                answer: "Sydney Sweeney",
+                cost: 400,
+                answer: "бигнат",
                 hint: {
                     enabled: true,
-                    cost: 200,
-                    text: "Актриса из Эйфории: Sydney ...",
+                    cost: 150,
+                    text: "Не Богдан, и не Игнат",
                 }
             },
             {   
                 id: 4,
                 cost: 200,
-                answer: "индустрия"
+                answer: "университет монстров",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Вся картинка - это одна большая отсылка на мультфильм, какой?",
+                }
             },
             {   
                 id: 5,
-                cost: 100,
-                answer: "haval"
-            },
-            {   
-                id: 6,
-                cost: 400,
-                answer: "кресло сани"
+                cost: 300,
+                answer: "саня алкаш",
+                hint: {
+                    enabled: true,
+                    cost: 50,
+                    text: "Этим станет Саня если однажды попробует алкоголь",
+                }
             },
         ],
     },
@@ -126,13 +176,15 @@ app.get('/api/levels', (req, res) => {
 
 // 2. Fetch hint content securely (Deducts balance on client side dynamically)
 app.post('/api/hint', (req, res) => {
-    const { levelId, guessId } = req.body;
+    const { levelId, hintId } = req.body;
     const level = gameData.find(l => l.id === levelId);
     if (!level) return res.status(404).json({ error: "Level not found" });
     
-    const targetGuess = level.guesses.find(g => g.id === guessId);
+    const targetGuess = level.guesses.find(g => g.id === hintId);
     if (!targetGuess || !targetGuess.hint)
         return res.status(404).json({ error: "Hint not found" });
+
+    targetGuess.cost -= targetGuess.hint.cost
 
     res.json({ text: targetGuess.hint.text });
 });
